@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Great Lakes Region & Bluemvmt Solutions</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 450px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 400px; }
+        }
+        @media (min-width: 1024px) {
+            .chart-container { max-width: 1000px; }
+        }
+        
+        .tech-node {
+            transition: all 0.3s ease;
+        }
+        .tech-node:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .active-tab {
+            background-color: #0284c7;
+            color: white;
+            border-color: #0284c7;
+        }
+        .inactive-tab {
+            background-color: transparent;
+            color: #475569;
+            border-color: #cbd5e1;
+        }
+        .inactive-tab:hover {
+            background-color: #f1f5f9;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-sky-200 selection:text-sky-900">
+
+    <!-- Chosen Palette: Slate (Neutrals) and Sky Blue (Accents) - #f8fafc (bg), #0f172a (text), #0284c7 (primary accent), #38bdf8 (secondary accent) -->
+    
+    <!-- Application Structure Plan: 
+    1. Password Gate: A secure introductory screen utilizing BMLogoWhite.png against a dark slate background. It prevents access to the core dashboard until the correct key (Blue4You) is validated.
+    2. Navigation & Branding: Main site displays BMLogo.png inside a sticky white navigation bar.
+    3. Hero: Displays title, subtext, and background accent to invite immediate exploration.
+    4. Economic Context: Uses a Horizontal Bar Chart comparing the economic scope of industries in the region.
+    5. Environmental Challenges (Interactive): Tabbed controller integrated with a dynamic Radar Chart depicting specific risk ratings (erosion, invasive species, climate warming, etc.) for each distinct lake.
+    6. The Bluemvmt Solution (Architectural Mapping): Relates technical systems outlined in the uploaded doc to environmental goals in the region.
+    7. Interactive Demo (LLM Data Orchestration): Simulates the specific UI flow mentioned in the report where natural language is turned into a live, interactive, cleaned DataFrame. -->
+    
+    <!-- Visualization & Content Choices: 
+    - Economic Impact: Goal: Compare. Method: Bar Chart (Chart.js). Justification: Best for comparing categorical financial data.
+    - Lake Challenges: Goal: Compare & Inform. Method: Radar Chart + Tabbed Text. Justification: Shows multi-variable severity across different entities (lakes) efficiently.
+    - Bluemvmt Architecture: Goal: Organize & Inform. Method: HTML/Grid Interactive Cards. Justification: Clearly maps abstract software concepts to physical region solutions without relying on SVGs.
+    - Data Workflow Demo: Goal: Inform & Interact. Method: Simulated JS UI. Justification: Directly demonstrates the "MCP-based LLM Orchestration Layer" mentioned in the source doc.
+    -->
+    
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+
+    <!-- Password Page Gate -->
+    <div id="password-gate" class="fixed inset-0 z-[9999] bg-slate-950 flex flex-col items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-2xl text-center space-y-6">
+            <div class="flex justify-center">
+                <img src="BMLogoWhite.png" alt="Bluemvmt White Logo" class="h-16 object-contain" onerror="this.style.display='none';">
+            </div>
+            
+            <div class="space-y-2">
+                <h2 class="text-2xl font-bold text-white tracking-tight">Access Secure Dashboard</h2>
+                <p class="text-sm text-slate-400">Please enter the platform access key for the Great Lakes Bluemvmt Cloud Report.</p>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <input type="password" id="gate-password" placeholder="Enter Access Password" class="w-full bg-slate-850 border border-slate-700 text-white rounded-lg px-4 py-3 outline-none focus:ring-2 focus:ring-sky-500 transition-all text-center">
+                    <p id="password-error" class="hidden text-xs text-red-400 mt-2 font-medium">Incorrect password. Please try again.</p>
+                </div>
+                
+                <button id="unlock-btn" class="w-full bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-sky-900/40">
+                    Unlock Report
+                </button>
+            </div>
+
+            <div class="pt-4 border-t border-slate-800/60 text-xs text-slate-500">
+                Authorized use only. Secure authentication powered by Bluemvmt.
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content Wrapper (Hidden by default until validated) -->
+    <div id="main-content" class="hidden">
+        <nav class="bg-white shadow-sm sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center space-x-3">
+                        <img src="BMLogo.png" alt="Bluemvmt Logo" class="h-8 object-contain" onerror="this.style.display='none';">
+                        <span class="font-bold text-xl tracking-tight text-slate-800">Great Lakes <span class="text-sky-600 font-black">Bluemvmt</span></span>
+                    </div>
+                    <div class="hidden md:flex items-center space-x-8">
+                        <a href="#economy" class="text-slate-600 hover:text-sky-600 font-medium transition-colors">Economy</a>
+                        <a href="#challenges" class="text-slate-600 hover:text-sky-600 font-medium transition-colors">Challenges</a>
+                        <a href="#platform" class="text-slate-600 hover:text-sky-600 font-medium transition-colors">Platform Solutions</a>
+                        <a href="#demo" class="bg-sky-600 text-white px-4 py-2 rounded-md hover:bg-sky-700 font-medium transition-colors">Interactive Demo</a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <header class="bg-slate-900 text-white py-20 border-b-8 border-sky-500 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-sky-400 via-slate-900 to-slate-900"></div>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center space-y-8">
+                <div class="flex justify-center">
+                    <img src="BMLogoWhite.png" alt="Bluemvmt White Logo" class="h-20 object-contain" onerror="this.style.display='none';">
+                </div>
+                <div class="space-y-4">
+                    <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight">Securing the Great Lakes Future</h1>
+                    <p class="text-xl md:text-2xl text-sky-100 max-w-3xl mx-auto font-light leading-relaxed">
+                        Balancing heavy industry and fragile ecosystems through the <strong class="font-semibold text-white">Bluemvmt Cloud Platform 2.0</strong>. Leveraging AI, Digital Twinning, and Unified Data Fabrics to drive environmental stewardship and economic growth.
+                    </p>
+                </div>
+                <a href="#economy" class="inline-block bg-white text-slate-900 font-bold px-8 py-3 rounded-full shadow-lg hover:bg-sky-50 transition-colors">Explore the Data ↓</a>
+            </div>
+        </header>
+
+        <main class="py-12 space-y-24">
+
+            <section id="economy" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-4">The Blue Economy of the Great Lakes</h2>
+                    <p class="text-lg text-slate-600 max-w-4xl mx-auto">
+                        The Great Lakes basin is an economic powerhouse. The major industries reliant on these waters generate billions in revenue and support over 1.5 million jobs. However, this dense industrial activity puts immense pressure on the ecosystem, requiring advanced data management to balance output with conservation.
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 md:p-8">
+                    <div class="flex flex-col lg:flex-row gap-8 items-center">
+                        <div class="w-full lg:w-1/3 space-y-6">
+                            <div class="flex items-start">
+                                <span class="text-3xl mr-4">🚢</span>
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-800">Commercial Shipping</h3>
+                                    <p class="text-sm text-slate-600">Transports iron ore, coal, and grain. Crucial for manufacturing, but historic source of invasive species via ballast water.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-3xl mr-4">🏭</span>
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-800">Manufacturing & Energy</h3>
+                                    <p class="text-sm text-slate-600">Relies heavily on lake water for cooling and processing. Legacy industrial centers pose runoff and pollution risks.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-3xl mr-4">🐟</span>
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-800">Aquaculture & Fishing</h3>
+                                    <p class="text-sm text-slate-600">Commercial and sport fishing industries require highly monitored ecosystems to prevent population collapse and manage invasive predators.</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start">
+                                <span class="text-3xl mr-4">🏖️</span>
+                                <div>
+                                    <h3 class="font-bold text-lg text-slate-800">Tourism & Recreation</h3>
+                                    <p class="text-sm text-slate-600">Highly sensitive to coastal erosion, water quality, and harmful algal blooms (HABs).</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="w-full lg:w-2/3">
+                            <div class="chart-container">
+                                <canvas id="economyChart"></canvas>
+                            </div>
+                            <p class="text-center text-xs text-slate-400 mt-4">Estimated Annual Economic Impact (Billions USD). Data simulated for demonstration.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="challenges" class="bg-slate-50 py-16 border-y border-slate-200">
+                <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <div class="text-center mb-12">
+                        <h2 class="text-3xl font-bold text-slate-900 mb-4">Regional Environmental Challenges</h2>
+                        <p class="text-lg text-slate-600 max-w-4xl mx-auto">
+                            Each lake faces a unique matrix of threats. Select a lake below to view its specific challenge profile. Understanding these multi-dimensional threats is the first step before deploying the Bluemvmt Cloud Platform's digital twinning capabilities.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col lg:flex-row gap-8 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        
+                        <div class="w-full lg:w-1/3 flex flex-col">
+                            <h3 class="font-bold text-slate-800 mb-4 uppercase tracking-wide text-sm">Select a Lake</h3>
+                            <div class="flex flex-wrap gap-2 mb-6" id="lake-tabs">
+                                <!-- Tabs populated by JS -->
+                            </div>
+                            
+                            <div id="lake-info-card" class="bg-sky-50 rounded-lg p-6 flex-grow border border-sky-100 fade-in">
+                                <h4 id="lake-title" class="text-2xl font-bold text-sky-900 mb-2">Lake Erie</h4>
+                                <p id="lake-desc" class="text-slate-700 mb-4 text-sm leading-relaxed">
+                                    As the shallowest and warmest of the lakes, Erie is highly susceptible to Harmful Algal Blooms (HABs) driven by agricultural phosphorus runoff.
+                                </p>
+                                <div class="space-y-3">
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                            <span>Primary Threat</span>
+                                            <span class="text-red-600">Nutrient Pollution</span>
+                                        </div>
+                                        <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-red-500 h-1.5 rounded-full" style="width: 95%"></div></div>
+                                    </div>
+                                    <div>
+                                        <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                            <span>Secondary Threat</span>
+                                            <span class="text-orange-500">Invasive Species</span>
+                                        </div>
+                                        <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-orange-400 h-1.5 rounded-full" style="width: 70%"></div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="w-full lg:w-2/3">
+                            <div class="chart-container">
+                                <canvas id="challengesChart"></canvas>
+                            </div>
+                            <p class="text-center text-xs text-slate-400 mt-4">Severity index (1-10) of environmental threats. Interactive visualization.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section id="platform" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center mb-16">
+                    <h2 class="text-3xl font-bold text-slate-900 mb-4">The Bluemvmt Cloud Platform (BCP) Solution</h2>
+                    <p class="text-lg text-slate-600 max-w-4xl mx-auto">
+                        To mitigate coastal erosion in Lake Michigan, track algal blooms in Erie, and optimize shipping routes in Superior, the region requires a revolutionary approach to data. Here is how the <strong>Bluemvmt Cloud Platform 2.0</strong> architecture maps to regional needs.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    
+                    <div class="tech-node bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col h-full">
+                        <div class="text-4xl mb-4 text-sky-500">🕸️</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Unified Data Fabric (UDF)</h3>
+                        <p class="text-sm text-slate-600 flex-grow">
+                            <strong>The Tech:</strong> Simplifies large-scale data management, seamlessly scaling from terabytes to petabytes. Tracks automated data lineage.<br><br>
+                            <strong>Great Lakes App:</strong> Ingests siloed data from NOAA buoys, commercial shipping telemetry, and municipal water treatment plants into a single source of truth.
+                        </p>
+                    </div>
+
+                    <div class="tech-node bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col h-full relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-sky-100 rounded-bl-full -z-10"></div>
+                        <div class="text-4xl mb-4 text-sky-500">🧠</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">RAG AI & Semantic Search</h3>
+                        <p class="text-sm text-slate-600 flex-grow">
+                            <strong>The Tech:</strong> Retrieval-Augmented Generation using language models fine-tuned for domain-specific knowledge extraction.<br><br>
+                            <strong>Great Lakes App:</strong> Allows policymakers to natural-language search decades of EPA reports on legacy pollution in Lake Ontario instantly.
+                        </p>
+                    </div>
+
+                    <div class="tech-node bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col h-full">
+                        <div class="text-4xl mb-4 text-sky-500">🤖</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Core Orchestration Agent</h3>
+                        <p class="text-sm text-slate-600 flex-grow">
+                            <strong>The Tech:</strong> Converts user prompts into structured query/code. Uses Retriever Agents to query UDF and stream to Kafka topics.<br><br>
+                            <strong>Great Lakes App:</strong> Automates the cleaning of noisy sensor data (e.g., erratic wave height readings from Lake Michigan during storms) before analysis.
+                        </p>
+                    </div>
+
+                    <div class="tech-node bg-white p-6 rounded-xl shadow-sm border border-slate-200 flex flex-col h-full relative overflow-hidden">
+                        <div class="absolute top-0 right-0 w-16 h-16 bg-emerald-100 rounded-bl-full -z-10"></div>
+                        <div class="text-4xl mb-4 text-emerald-500">🌍</div>
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">HoloOcean Digital Twinning</h3>
+                        <p class="text-sm text-slate-600 flex-grow">
+                            <strong>The Tech:</strong> AI & Digital Twinning Platform integration for real-time 3D simulation and modeling.<br><br>
+                            <strong>Great Lakes App:</strong> Simulates predictive models of coastal erosion or invasive species spread, allowing authorities to test interventions virtually.
+                        </p>
+                    </div>
+
+                </div>
+            </section>
+
+            <section id="demo" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-20">
+                <div class="bg-slate-900 rounded-2xl shadow-xl overflow-hidden border border-slate-800">
+                    <div class="bg-slate-800 p-4 border-b border-slate-700 flex items-center justify-between">
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xl">💻</span>
+                            <h3 class="font-bold text-white tracking-wide">BCP: Interactive Data Transformation UI</h3>
+                        </div>
+                        <div class="text-xs text-slate-400 bg-slate-900 px-3 py-1 rounded-full border border-slate-700">
+                            MCP-based LLM Orchestration Layer
+                        </div>
+                    </div>
+                    
+                    <div class="p-6 md:p-8">
+                        <p class="text-slate-300 mb-6 text-sm">
+                            Experience the workflow described in the BCP 2.0 Tech Overview. The user issues a prompt, the <strong class="text-sky-400">VIBE + Core Orchestration Agent</strong> queries the UDF, streams data via <strong class="text-sky-400">Kafka</strong>, and presents an AI-optimized DataFrame for interactive refinement.
+                        </p>
+
+                        <div class="space-y-4 mb-8">
+                            <label class="block text-sm font-medium text-slate-400">Natural Language Prompt to LLM Interface:</label>
+                            <div class="flex flex-col sm:flex-row gap-3">
+                                <select id="llm-prompt" class="flex-grow bg-slate-800 border border-slate-600 text-white rounded-md p-3 focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <option value="" disabled selected>Select a data query...</option>
+                                    <option value="erie">"Retrieve Lake Erie agricultural phosphorus runoff data vs. observed algal bloom area (2020-2025)."</option>
+                                    <option value="michigan">"Pull Lake Michigan coastal erosion rates and correlate with anomalous storm surge sensor data."</option>
+                                </select>
+                                <button id="run-agent-btn" class="bg-sky-600 hover:bg-sky-500 text-white font-bold py-3 px-6 rounded-md transition-colors flex items-center justify-center min-w-[120px]">
+                                    Execute
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="orchestration-status" class="hidden flex items-center space-x-3 text-sm text-sky-400 mb-6 font-mono bg-slate-800/50 p-4 rounded-lg border border-slate-700">
+                            <span class="animate-pulse">▶</span>
+                            <span id="status-text">Initializing VIBE Orchestration Agent...</span>
+                        </div>
+
+                        <div id="data-frame-ui" class="hidden space-y-4 fade-in">
+                            <div class="flex justify-between items-end mb-2">
+                                <h4 class="text-white font-bold">AI-Optimized DataFrame <span class="text-xs text-slate-400 font-normal ml-2">(Streaming via Kafka topic)</span></h4>
+                                <div class="flex space-x-2">
+                                    <button class="text-xs bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded border border-slate-600 transition-colors">Export CSV</button>
+                                    <button class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded border border-emerald-500 transition-colors">Accept Transform to UDF</button>
+                                </div>
+                            </div>
+                            
+                            <div class="overflow-x-auto rounded-lg border border-slate-700">
+                                <table class="min-w-full text-sm text-left text-slate-300">
+                                    <thead class="text-xs uppercase bg-slate-800 text-slate-400 border-b border-slate-700">
+                                        <tr id="table-head">
+                                            <!-- Populated via JS -->
+                                        </tr>
+                                    </thead>
+                                    <tbody id="table-body" class="bg-slate-900 divide-y divide-slate-800">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="text-xs text-slate-500 mt-2">
+                                * Note: Anomalous sensor readings (highlighted) have been flagged by the reasoning engine. Make inline corrections or accept as-is.
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <footer class="bg-slate-900 py-8 border-t border-slate-800 text-center text-slate-400 text-sm">
+            <div class="max-w-7xl mx-auto px-4">
+                <p>Generated Interactive Report based on Bluemvmt Cloud Platform 2.0 Technical Overview.</p>
+                <p class="mt-2">Focus: Great Lakes Region • Designed for Data Exploration & Understanding.</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // --- SECURITY / PASSWORD PAGE LOGIC ---
+            const CORRECT_PASS = "Blue4You";
+            const gate = document.getElementById('password-gate');
+            const mainContent = document.getElementById('main-content');
+            const passInput = document.getElementById('gate-password');
+            const unlockBtn = document.getElementById('unlock-btn');
+            const passError = document.getElementById('password-error');
+
+            function unlockDashboard() {
+                gate.classList.add('hidden');
+                mainContent.classList.remove('hidden');
+                sessionStorage.setItem('bm_authorized', 'true');
+            }
+
+            // Check if user is already authenticated in session
+            if (sessionStorage.getItem('bm_authorized') === 'true') {
+                unlockDashboard();
+            }
+
+            // Authentication listeners
+            unlockBtn.addEventListener('click', attemptUnlock);
+            passInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    attemptUnlock();
+                }
+            });
+
+            function attemptUnlock() {
+                if (passInput.value === CORRECT_PASS) {
+                    passError.classList.add('hidden');
+                    unlockDashboard();
+                } else {
+                    passError.classList.remove('hidden');
+                    passInput.classList.add('border-red-500');
+                    setTimeout(() => {
+                        passInput.classList.remove('border-red-500');
+                    }, 1000);
+                }
+            }
+
+            // --- DATA CONFIGURATION ---
+            
+            // 1. Economy Chart Data
+            const economyCtx = document.getElementById('economyChart').getContext('2d');
+            new Chart(economyCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Manufacturing', 'Shipping & Logistics', 'Tourism/Recreation', 'Fishing/Aquaculture', 'Agriculture (Coastal)'],
+                    datasets: [{
+                        label: 'Economic Output (Billion $)',
+                        data: [250, 65, 52, 7, 35],
+                        backgroundColor: '#0284c7',
+                        borderRadius: 4,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    indexAxis: 'y', // Horizontal bar
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            titleFont: { size: 14 },
+                            bodyFont: { size: 13 },
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) { return '$' + context.raw + ' Billion'; }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { grid: { display: true, color: '#e2e8f0' } },
+                        y: { grid: { display: false } }
+                    }
+                }
+            });
+
+            // 2. Lake Challenges Radar Chart Data
+            const lakesData = {
+                'Erie': {
+                    stats: [10, 6, 7, 8, 4],
+                    title: 'Lake Erie',
+                    desc: 'As the shallowest and warmest of the lakes, Erie is highly susceptible to Harmful Algal Blooms (HABs) driven by agricultural phosphorus runoff.',
+                    primary: 'Nutrient Pollution', pColor: 'text-red-600', pBg: 'bg-red-500', pPct: '95%',
+                    secondary: 'Invasive Species', sColor: 'text-orange-500', sBg: 'bg-orange-400', sPct: '70%'
+                },
+                'Michigan': {
+                    stats: [6, 10, 8, 7, 8],
+                    title: 'Lake Michigan',
+                    desc: 'Intense shoreline development coupled with fluctuating water levels and climate-driven severe storms makes coastal erosion the critical threat here.',
+                    primary: 'Coastal Erosion', pColor: 'text-blue-600', pBg: 'bg-blue-500', pPct: '98%',
+                    secondary: 'Urban Runoff', sColor: 'text-purple-500', sBg: 'bg-purple-400', sPct: '65%'
+                },
+                'Superior': {
+                    stats: [3, 4, 6, 9, 8],
+                    title: 'Lake Superior',
+                    desc: 'The deepest and coldest lake is experiencing rapid warming due to climate change, disrupting native cold-water species and altering ice cover duration.',
+                    primary: 'Climate Warming', pColor: 'text-orange-600', pBg: 'bg-orange-500', pPct: '90%',
+                    secondary: 'Mining Legacy', sColor: 'text-stone-500', sBg: 'bg-stone-400', sPct: '55%'
+                },
+                'Huron': {
+                    stats: [4, 7, 9, 6, 5],
+                    title: 'Lake Huron',
+                    desc: 'The ecological balance has been severely disrupted by invasive quagga and zebra mussels, which filter out phytoplankton, starving the base of the food web.',
+                    primary: 'Invasive Species', pColor: 'text-emerald-600', pBg: 'bg-emerald-500', pPct: '92%',
+                    secondary: 'Coastal Erosion', sColor: 'text-blue-500', sBg: 'bg-blue-400', sPct: '70%'
+                },
+                'Ontario': {
+                    stats: [8, 8, 7, 7, 9],
+                    title: 'Lake Ontario',
+                    desc: 'Being downstream of the other lakes and bordered by major urban/industrial centers, it faces compounding issues of legacy toxic pollution and habitat loss.',
+                    primary: 'Legacy Pollution', pColor: 'text-violet-600', pBg: 'bg-violet-500', pPct: '85%',
+                    secondary: 'Habitat Loss', sColor: 'text-amber-500', sBg: 'bg-amber-400', sPct: '80%'
+                }
+            };
+
+            const radarCtx = document.getElementById('challengesChart').getContext('2d');
+            let challengesChart = new Chart(radarCtx, {
+                type: 'radar',
+                data: {
+                    labels: ['Nutrient Pollution', 'Coastal Erosion', 'Invasive Species', 'Climate Impacts', 'Industrial Legacy'],
+                    datasets: [{
+                        label: 'Severity (1-10)',
+                        data: lakesData['Erie'].stats,
+                        backgroundColor: 'rgba(2, 132, 199, 0.2)',
+                        borderColor: '#0284c7',
+                        pointBackgroundColor: '#0284c7',
+                        pointBorderColor: '#fff',
+                        pointHoverBackgroundColor: '#fff',
+                        pointHoverBorderColor: '#0284c7',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        r: {
+                            angleLines: { color: '#e2e8f0' },
+                            grid: { color: '#e2e8f0' },
+                            pointLabels: { font: { size: 12, family: 'Inter' }, color: '#475569' },
+                            ticks: { display: false, min: 0, max: 10 }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+
+            // Tab Logic
+            const tabContainer = document.getElementById('lake-tabs');
+            const lTitle = document.getElementById('lake-title');
+            const lDesc = document.getElementById('lake-desc');
+            const lCard = document.getElementById('lake-info-card');
+            
+            Object.keys(lakesData).forEach((lake, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = lake;
+                btn.className = `px-4 py-2 text-sm font-medium border rounded-md transition-colors ${index === 0 ? 'active-tab' : 'inactive-tab'}`;
+                
+                btn.addEventListener('click', () => {
+                    // Update active styling
+                    document.querySelectorAll('#lake-tabs button').forEach(b => {
+                        b.classList.remove('active-tab');
+                        b.classList.add('inactive-tab');
+                    });
+                    btn.classList.remove('inactive-tab');
+                    btn.classList.add('active-tab');
+
+                    // Trigger animation
+                    lCard.classList.remove('fade-in');
+                    void lCard.offsetWidth; // trigger reflow
+                    lCard.classList.add('fade-in');
+
+                    // Update Data
+                    const data = lakesData[lake];
+                    lTitle.innerText = data.title;
+                    lDesc.innerText = data.desc;
+                    
+                    // Rebuild HTML for progress bars securely
+                    lCard.querySelector('.space-y-3').innerHTML = `
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                <span>Primary Threat</span>
+                                <span class="${data.pColor}">${data.primary}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="${data.pBg} h-1.5 rounded-full" style="width: ${data.pPct}"></div></div>
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-xs font-semibold text-slate-600 mb-1">
+                                <span>Secondary Threat</span>
+                                <span class="${data.sColor}">${data.secondary}</span>
+                            </div>
+                            <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="${data.sBg} h-1.5 rounded-full" style="width: ${data.sPct}"></div></div>
+                        </div>
+                    `;
+
+                    // Update Chart
+                    challengesChart.data.datasets[0].data = data.stats;
+                    challengesChart.update();
+                });
+                
+                tabContainer.appendChild(btn);
+            });
+
+
+            // --- SIMULATED LLM DEMO LOGIC ---
+            
+            const runBtn = document.getElementById('run-agent-btn');
+            const promptSelect = document.getElementById('llm-prompt');
+            const statusDiv = document.getElementById('orchestration-status');
+            const statusText = document.getElementById('status-text');
+            const dataFrameUI = document.getElementById('data-frame-ui');
+            const theadRow = document.getElementById('table-head');
+            const tbody = document.getElementById('table-body');
+
+            const demoData = {
+                erie: {
+                    headers: ['Date', 'Sensor_ID', 'Phos_Level (μg/L)', 'Bloom_Area (km²)', 'Status'],
+                    rows: [
+                        ['2024-06-01', 'BUOY-ER-12', '45.2', '12.4', 'Normal'],
+                        ['2024-06-15', 'BUOY-ER-12', '102.5', '85.1', '<span class="text-amber-400 font-bold bg-amber-400/10 px-2 py-1 rounded">Elevated</span>'],
+                        ['2024-07-01', 'BUOY-ER-12', 'null', '310.2', '<span class="text-red-400 font-bold border border-red-400/50 px-2 py-1 rounded border-dashed cursor-pointer hover:bg-red-400/10" title="Missing data flagged by UDF">Fix Data</span>'],
+                        ['2024-07-15', 'BUOY-ER-14', '180.4', '450.8', '<span class="text-red-500 font-bold">Critical</span>']
+                    ]
+                },
+                michigan: {
+                    headers: ['Timestamp', 'Station', 'Wave_Height (m)', 'Erosion_Rate (mm/day)', 'Confidence'],
+                    rows: [
+                        ['2024-11-10T12:00', 'MI-CST-01', '1.2', '0.5', 'High'],
+                        ['2024-11-12T04:00', 'MI-CST-01', '4.5', '12.8', 'High'],
+                        ['2024-11-12T08:00', 'MI-CST-01', '999.9', '14.2', '<span class="text-red-400 font-bold border border-red-400/50 px-2 py-1 rounded border-dashed cursor-pointer hover:bg-red-400/10" title="Outlier flagged by Reason Engine">Anomaly</span>'],
+                        ['2024-11-13T12:00', 'MI-CST-02', '2.1', '2.0', 'Medium']
+                    ]
+                }
+            };
+
+            runBtn.addEventListener('click', () => {
+                const selected = promptSelect.value;
+                if (!selected) {
+                    alert("Please select a prompt first.");
+                    return;
+                }
+
+                // Reset UI
+                dataFrameUI.classList.add('hidden');
+                statusDiv.classList.remove('hidden');
+                runBtn.disabled = true;
+                runBtn.classList.add('opacity-50', 'cursor-not-allowed');
+
+                // Simulation sequence
+                const steps = [
+                    "VIBE Agent extracting intent...",
+                    "Retriever Agent querying UDF (Unified Data Fabric)...",
+                    "Streaming raw data to Kafka topic...",
+                    "Transforming to AI-optimized DataFrame..."
+                ];
+
+                let stepIndex = 0;
+                const interval = setInterval(() => {
+                    statusText.innerText = steps[stepIndex];
+                    stepIndex++;
+                    
+                    if (stepIndex >= steps.length) {
+                        clearInterval(interval);
+                        setTimeout(() => {
+                            statusDiv.classList.add('hidden');
+                            renderTable(selected);
+                            dataFrameUI.classList.remove('hidden');
+                            runBtn.disabled = false;
+                            runBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                        }, 600);
+                    }
+                }, 800);
+            });
+
+            function renderTable(key) {
+                const data = demoData[key];
+                
+                // Headers
+                theadRow.innerHTML = data.headers.map(h => `<th scope="col" class="px-6 py-3">${h}</th>`).join('');
+                
+                // Body
+                tbody.innerHTML = data.rows.map(row => {
+                    const cols = row.map(cell => `<td class="px-6 py-4 whitespace-nowrap">${cell}</td>`).join('');
+                    return `<tr class="hover:bg-slate-800/50 transition-colors">${cols}</tr>`;
+                }).join('');
+            }
+        });
+    </script>
+</body>
+</html>
